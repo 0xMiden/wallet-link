@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex">
+  <title>Claim Red Packet in Bread</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #fdf8f4;
+      --card: #ffffff;
+      --text: #1f1a17;
+      --muted: #6b625c;
+      --accent: #e77537;
+      --accent-text: #ffffff;
+      --border: #eadfd6;
+      --packet-start: #c92a2a;
+      --packet-end: #9b1c1c;
+      --gold: #f5c451;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #161311;
+        --card: #211c19;
+        --text: #f5efea;
+        --muted: #b3a9a1;
+        --border: #3a322d;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      background: var(--bg);
+      color: var(--text);
+      font: 16px/1.5 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    }
+    main {
+      width: 100%;
+      max-width: 400px;
+      padding: 28px 24px;
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      background: var(--card);
+      text-align: center;
+    }
+    .envelope {
+      padding: 20px 18px;
+      border-radius: 20px;
+      background: linear-gradient(155deg, var(--packet-start), var(--packet-end));
+      color: #fff8ed;
+      margin-bottom: 20px;
+      border: 1px solid rgba(245, 196, 81, 0.45);
+    }
+    .envelope-badge {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      background: rgba(245, 196, 81, 0.18);
+      color: var(--gold);
+      margin-bottom: 10px;
+    }
+    .amount {
+      font-size: 28px;
+      font-weight: 800;
+      line-height: 1.2;
+      margin: 4px 0;
+    }
+    .meta {
+      font-size: 14px;
+      color: rgba(255, 248, 237, 0.85);
+    }
+    .memo {
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid rgba(255, 255, 255, 0.18);
+      font-size: 14px;
+      font-style: italic;
+      overflow-wrap: anywhere;
+    }
+    h1 { margin: 0 0 8px; font-size: 22px; line-height: 1.3; }
+    p { margin: 0 0 20px; color: var(--muted); font-size: 15px; }
+    .actions { display: flex; flex-direction: column; gap: 12px; }
+    .button {
+      display: block;
+      width: 100%;
+      padding: 14px 16px;
+      border-radius: 14px;
+      font: inherit;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+      border: none;
+    }
+    .primary { background: var(--accent); color: var(--accent-text); }
+    .secondary { border: 1px solid var(--border); background: transparent; color: var(--text); }
+    .stores { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 12px; }
+    .hint { margin: 16px 0 0; font-size: 13px; color: var(--muted); }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body>
+  <main>
+    <div id="envelope" class="envelope">
+      <div class="envelope-badge" id="packet-badge">Bread Red Packet</div>
+      <div class="amount" id="packet-amount">Sealed Gift</div>
+      <div class="meta" id="packet-meta">Private Miden gift waiting to be opened</div>
+      <div class="memo" id="packet-memo" hidden></div>
+    </div>
+    <h1 id="headline">Open in Bread to claim</h1>
+    <p id="subtitle">Claim secrets stay in this link's private fragment and are decoded only on your device.</p>
+    <div class="actions">
+      <a id="get" class="button primary" hidden>Get Bread</a>
+      <a id="open" class="button secondary" hidden>Already have Bread? Open it</a>
+      <ul id="stores" class="stores">
+        <li><a id="app-store" class="button primary" href="https://apps.apple.com/app/id6789341854">Bread for iPhone and iPad</a></li>
+        <li><a id="play-store" class="button primary" href="https://play.google.com/store/apps/details?id=com.miden.wallet">Bread for Android</a></li>
+        <li><a class="button secondary" href="https://chromewebstore.google.com/detail/bread-wallet-by-miden/coajhopfooegmaifelglfboehacldcbo">Bread for Chrome</a></li>
+      </ul>
+      <button id="copy" type="button" class="button secondary">Copy Claim Link</button>
+    </div>
+    <p class="hint">After installing Bread, tap this link again or choose Paste / Claim Link inside Bread.</p>
+  </main>
+  <script src="claim.js"></script>
+</body>
+</html>

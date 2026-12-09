@@ -11,6 +11,10 @@
           {
             "/": "/request",
             "comment": "Answers a Bread Connect request from a native app"
+          },
+          {
+            "/": "/claim",
+            "comment": "Opens a Bread claimable Red Packet link"
           }
         ]
       }
