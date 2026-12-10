@@ -112,14 +112,14 @@
 </head>
 <body>
   <main>
-    <div id="envelope" class="envelope">
+    <div class="envelope">
       <div class="envelope-badge" id="packet-badge">Bread Red Packet</div>
       <div class="amount" id="packet-amount">Sealed Gift</div>
       <div class="meta" id="packet-meta">Private Miden gift waiting to be opened</div>
       <div class="memo" id="packet-memo" hidden></div>
     </div>
-    <h1 id="headline">Open in Bread to claim</h1>
-    <p id="subtitle">Claim secrets stay in this link's private fragment and are decoded only on your device.</p>
+    <h1>Open in Bread to claim</h1>
+    <p>Claim secrets stay in this link's private fragment and are decoded only on your device.</p>
     <div class="actions">
       <a id="get" class="button primary" hidden>Get Bread</a>
       <a id="open" class="button secondary" hidden>Already have Bread? Open it</a>
@@ -128,7 +128,7 @@
         <li><a id="play-store" class="button primary" href="https://play.google.com/store/apps/details?id=com.miden.wallet">Bread for Android</a></li>
         <li><a class="button secondary" href="https://chromewebstore.google.com/detail/bread-wallet-by-miden/coajhopfooegmaifelglfboehacldcbo">Bread for Chrome</a></li>
       </ul>
-      <button id="copy" type="button" class="button secondary">Copy Claim Link</button>
+      <button id="copy" type="button" class="button secondary" hidden>Copy Claim Link</button>
     </div>
     <p class="hint">After installing Bread, tap this link again or choose Paste / Claim Link inside Bread.</p>
   </main>

@@ -3,8 +3,9 @@
 // Client-side-only decoder matching parseClaimLinkUrl in 0xMiden/wallet (src/lib/miden/claim-links/payload.ts).
 // Everything stays in the URL #fragment and never leaves the browser.
 
-const B64_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
 const MAX_PAYLOAD_BYTES = 512;
+const MAX_BASE64URL_LEN = 684;
+const MAX_PREVIEW_DECIMALS = 18;
 const MAX_SLOTS = 20;
 
 const FLAG_INDIVIDUAL = 0x01;
@@ -16,67 +17,30 @@ const NETWORK_MASK = 0xe0;
 const NETWORK_SHIFT = 5;
 
 const NETWORKS = { 0: 'mainnet', 1: 'testnet', 2: 'devnet', 3: 'local' };
+const utf8Decoder = new TextDecoder('utf-8', { fatal: true });
 
 function decodeBase64Url(encoded) {
-  if (!encoded || !/^[A-Za-z0-9_-]+$/.test(encoded)) return null;
+  if (!encoded || encoded.length > MAX_BASE64URL_LEN || !/^[A-Za-z0-9_-]+$/.test(encoded)) return null;
   let b64 = encoded.replace(/-/g, '+').replace(/_/g, '/');
-  while (b64.length % 4 !== 0) b64 += '=';
-  const out = [];
-  for (let i = 0; i < b64.length; i += 4) {
-    const c0 = B64_ALPHABET.indexOf(b64[i]);
-    const c1 = B64_ALPHABET.indexOf(b64[i + 1]);
-    const c2 = b64[i + 2] === '=' ? -1 : B64_ALPHABET.indexOf(b64[i + 2]);
-    const c3 = b64[i + 3] === '=' ? -1 : B64_ALPHABET.indexOf(b64[i + 3]);
-    if (c0 < 0 || c1 < 0 || (b64[i + 2] !== '=' && c2 < 0) || (b64[i + 3] !== '=' && c3 < 0)) return null;
-    const triple = (c0 << 18) | (c1 << 12) | ((c2 < 0 ? 0 : c2) << 6) | (c3 < 0 ? 0 : c3);
-    out.push((triple >> 16) & 0xff);
-    if (c2 >= 0) out.push((triple >> 8) & 0xff);
-    if (c3 >= 0) out.push(triple & 0xff);
-    if (out.length > MAX_PAYLOAD_BYTES) return null;
+  b64 += '==='.slice(0, (4 - (b64.length % 4)) % 4);
+  let raw;
+  try {
+    raw = atob(b64);
+  } catch {
+    return null;
   }
-  return new Uint8Array(out);
+  if (raw.length > MAX_PAYLOAD_BYTES) return null;
+  const bytes = new Uint8Array(raw.length);
+  for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
+  return bytes;
 }
 
 function decodeUtf8Strict(bytes) {
-  let out = '';
-  let i = 0;
-  while (i < bytes.length) {
-    const b0 = bytes[i];
-    if (b0 < 0x80) {
-      out += String.fromCharCode(b0);
-      i += 1;
-    } else if ((b0 & 0xe0) === 0xc0) {
-      if (i + 1 >= bytes.length) return null;
-      const b1 = bytes[i + 1];
-      if ((b1 & 0xc0) !== 0x80) return null;
-      const cp = ((b0 & 0x1f) << 6) | (b1 & 0x3f);
-      if (cp < 0x80) return null;
-      out += String.fromCodePoint(cp);
-      i += 2;
-    } else if ((b0 & 0xf0) === 0xe0) {
-      if (i + 2 >= bytes.length) return null;
-      const b1 = bytes[i + 1];
-      const b2 = bytes[i + 2];
-      if ((b1 & 0xc0) !== 0x80 || (b2 & 0xc0) !== 0x80) return null;
-      const cp = ((b0 & 0x0f) << 12) | ((b1 & 0x3f) << 6) | (b2 & 0x3f);
-      if (cp < 0x800 || (cp >= 0xd800 && cp <= 0xdfff)) return null;
-      out += String.fromCodePoint(cp);
-      i += 3;
-    } else if ((b0 & 0xf8) === 0xf0) {
-      if (i + 3 >= bytes.length) return null;
-      const b1 = bytes[i + 1];
-      const b2 = bytes[i + 2];
-      const b3 = bytes[i + 3];
-      if ((b1 & 0xc0) !== 0x80 || (b2 & 0xc0) !== 0x80 || (b3 & 0xc0) !== 0x80) return null;
-      const cp = ((b0 & 0x07) << 18) | ((b1 & 0x3f) << 12) | ((b2 & 0x3f) << 6) | (b3 & 0x3f);
-      if (cp < 0x10000 || cp > 0x10ffff) return null;
-      out += String.fromCodePoint(cp);
-      i += 4;
-    } else {
-      return null;
-    }
+  try {
+    return utf8Decoder.decode(bytes);
+  } catch {
+    return null;
   }
-  return out;
 }
 
 function decodeClaimFragment() {
@@ -136,6 +100,7 @@ function decodeClaimFragment() {
   if (hasPreviewMeta) {
     if (offset + 2 > bytes.length) return null;
     previewDecimals = bytes[offset++];
+    if (previewDecimals > MAX_PREVIEW_DECIMALS) return null;
     const symbolLen = bytes[offset++];
     if (symbolLen === 0 || symbolLen > 12 || offset + symbolLen > bytes.length) return null;
     previewSymbol = decodeUtf8Strict(bytes.subarray(offset, offset + symbolLen));
@@ -156,7 +121,7 @@ function decodeClaimFragment() {
   if (offset !== bytes.length) return null;
 
   return {
-    fragment,
+    fragment: '#v=1&p=' + rawPayload,
     mode: individual ? 'individual' : 'group',
     network,
     slotCount,
@@ -228,29 +193,29 @@ if (parsed) {
 if (os !== 'desktop') {
   document.getElementById('stores').hidden = true;
   show('get', os === 'ios' ? appStore : playStore);
-  if (parsed) {
+  if (os === 'android' && parsed) {
     show(
       'open',
-      os === 'ios'
-        ? 'com.miden.wallet://claim' + parsed.fragment
-        : 'intent://claim' +
-            parsed.fragment +
-            '#Intent;scheme=com.miden.wallet;package=com.miden.wallet;S.browser_fallback_url=' +
-            encodeURIComponent(playStore) +
-            ';end'
+      'intent://claim' +
+        parsed.fragment +
+        '#Intent;scheme=com.miden.wallet;package=com.miden.wallet;S.browser_fallback_url=' +
+        encodeURIComponent(playStore) +
+        ';end'
     );
   }
 }
 
 const copyBtn = document.getElementById('copy');
-if (copyBtn) {
+if (copyBtn && parsed && navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+  const canonicalUrl = (window.location.origin || '') + (window.location.pathname || '') + parsed.fragment;
+  show('copy');
   copyBtn.onclick = () => {
-    const href = window.location.href || '';
-    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
-      navigator.clipboard.writeText(href).then(() => {
+    navigator.clipboard.writeText(canonicalUrl).then(
+      () => {
         copyBtn.textContent = 'Claim Link Copied';
-      });
-    }
+      },
+      () => {}
+    );
   };
 }
 

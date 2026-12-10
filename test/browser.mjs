@@ -47,12 +47,15 @@ export const CHROMEBOOK = {
 
 /** A window at `link` that keeps the listeners the page adds, so a case can fire them, and counts its reloads. */
 export function browserWindow(link) {
-  const { search, hash } = new URL(link);
+  const { origin, pathname, search, hash, href } = new URL(link);
   const listeners = [];
   return {
     location: {
+      origin,
+      pathname,
       search,
       hash,
+      href,
       reloads: 0,
       reload() {
         this.reloads += 1;
@@ -69,12 +72,15 @@ export function browserWindow(link) {
  * have an id, with their `hidden`, `href` and `textContent`; a case that acts on the page after load passes its own
  * `window`. A page that reloads while it loads would reload forever, so that fails every case.
  */
-export function loadPage(html, link, { userAgent, maxTouchPoints }, window = browserWindow(link)) {
+export function loadPage(html, link, { userAgent, maxTouchPoints, clipboard }, window = browserWindow(link)) {
   const dom = new Map();
+  const navigatorObj = clipboard ? { userAgent, maxTouchPoints, clipboard } : { userAgent, maxTouchPoints };
   const context = vm.createContext({
     window,
     document: { getElementById: id => dom.get(id) ?? null },
-    navigator: { userAgent, maxTouchPoints },
+    navigator: navigatorObj,
+    atob,
+    TextDecoder,
     URL,
     URLSearchParams
   });
