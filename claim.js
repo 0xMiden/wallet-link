@@ -19,6 +19,33 @@ const NETWORK_SHIFT = 5;
 const NETWORKS = { 0: 'mainnet', 1: 'testnet', 2: 'devnet', 3: 'local' };
 const utf8Decoder = new TextDecoder('utf-8', { fatal: true });
 
+function crc16CcittFalse(bytes) {
+  let crc = 0xffff;
+  for (let i = 0; i < bytes.length; i++) {
+    crc ^= (bytes[i] & 0xff) << 8;
+    for (let bit = 0; bit < 8; bit++) {
+      if ((crc & 0x8000) !== 0) {
+        crc = ((crc << 1) ^ 0x1021) & 0xffff;
+      } else {
+        crc = (crc << 1) & 0xffff;
+      }
+    }
+  }
+  return crc;
+}
+
+function sanitizeClaimMemo(raw) {
+  if (!raw) return undefined;
+  const cleaned = raw
+    .replace(/[\u0000-\u001F\u007F-\u009F\u061C\u200E\u200F\u202A-\u202E\u2066-\u2069<>]/g, ' ')
+    .replace(/https?:\/\/\S+/gi, ' ')
+    .replace(/www\.\S+/gi, ' ')
+    .replace(/\b[a-z0-9-]{1,63}\.(?:com|org|net|xyz|io|app|gg|me|co|link|site|top|click|ly)\b/gi, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  return cleaned.length > 0 ? cleaned : undefined;
+}
+
 function decodeBase64Url(encoded) {
   if (!encoded || encoded.length > MAX_BASE64URL_LEN || !/^[A-Za-z0-9_-]+$/.test(encoded)) return null;
   let b64 = encoded.replace(/-/g, '+').replace(/_/g, '/');
@@ -44,13 +71,17 @@ function decodeUtf8Strict(bytes) {
 }
 
 function decodeClaimFragment() {
+  if (window.location.search && window.location.search.length > 0) return null;
   const fragment = window.location.hash;
   if (!fragment || fragment.length < 2) return null;
   const params = new URLSearchParams(fragment.slice(1));
   if (params.get('v') !== '1') return null;
   const rawPayload = params.get('p');
-  const bytes = decodeBase64Url(rawPayload);
-  if (!bytes || bytes.length < 44) return null;
+  const fullBytes = decodeBase64Url(rawPayload);
+  if (!fullBytes || fullBytes.length < 46) return null;
+  const bytes = fullBytes.subarray(0, fullBytes.length - 2);
+  const expectedCrc = ((fullBytes[fullBytes.length - 2] & 0xff) << 8) | (fullBytes[fullBytes.length - 1] & 0xff);
+  if (crc16CcittFalse(bytes) !== expectedCrc) return null;
 
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   let offset = 0;
@@ -113,8 +144,9 @@ function decodeClaimFragment() {
     if (offset + 1 > bytes.length) return null;
     const memoLen = bytes[offset++];
     if (memoLen === 0 || memoLen > 64 || offset + memoLen > bytes.length) return null;
-    memo = decodeUtf8Strict(bytes.subarray(offset, offset + memoLen));
-    if (memo === null) return null;
+    const decodedMemo = decodeUtf8Strict(bytes.subarray(offset, offset + memoLen));
+    if (decodedMemo === null) return null;
+    memo = sanitizeClaimMemo(decodedMemo);
     offset += memoLen;
   }
 

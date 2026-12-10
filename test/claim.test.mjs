@@ -84,12 +84,23 @@ function buildTestFragment({
 
   let total = 0;
   for (const c of chunks) total += c.length;
-  const out = new Uint8Array(total);
+  const body = new Uint8Array(total);
   let offset = 0;
   for (const c of chunks) {
-    out.set(c, offset);
+    body.set(c, offset);
     offset += c.length;
   }
+  let crc = 0xffff;
+  for (let i = 0; i < body.length; i++) {
+    crc ^= (body[i] & 0xff) << 8;
+    for (let bit = 0; bit < 8; bit++) {
+      crc = (crc & 0x8000) !== 0 ? ((crc << 1) ^ 0x1021) & 0xffff : (crc << 1) & 0xffff;
+    }
+  }
+  const out = new Uint8Array(body.length + 2);
+  out.set(body, 0);
+  out[body.length] = (crc >> 8) & 0xff;
+  out[body.length + 1] = crc & 0xff;
   const encoded = Buffer.from(out).toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
   return `#v=1&p=${encoded}`;
 }
@@ -189,10 +200,10 @@ describe('the /claim fallback page', () => {
     assert.equal(variableDom.get('packet-memo').hidden, true);
   });
 
-  it('copies the canonical link without query noise and survives clipboard failure', async () => {
+  it('copies the canonical link without fragment noise, rejects ?query= params, strips phishing memos, and survives clipboard failure', async () => {
     const copied = [];
-    const noisyLink = `${CLAIM_BASE}?ref=x#foo=1&${fragment.slice(1)}&extra=2`;
-    const androidDom = load(noisyLink, withClipboard(ANDROID, async text => {
+    const noisyFragmentLink = `${CLAIM_BASE}#foo=1&${fragment.slice(1)}&extra=2`;
+    const androidDom = load(noisyFragmentLink, withClipboard(ANDROID, async text => {
       copied.push(text);
     }));
     assert.equal(
@@ -203,6 +214,18 @@ describe('the /claim fallback page', () => {
     await Promise.resolve();
     assert.deepEqual(copied, [link]);
     assert.equal(androidDom.get('copy').textContent, 'Claim Link Copied');
+
+    const queryInjected = load(`${CLAIM_BASE}?leak=1${fragment}`, withClipboard(ANDROID));
+    assert.equal(queryInjected.get('packet-amount').textContent, 'Invalid or corrupted link');
+    assert.deepEqual(offers(queryInjected), ['get']);
+
+    const phishMemoFrag = buildTestFragment({ memo: 'Claim at https://evil.xyz <script> evil.com now' });
+    const cleanDom = load(`${CLAIM_BASE}${phishMemoFrag}`, withClipboard(ANDROID));
+    assert.equal(cleanDom.get('packet-memo').textContent, '"Claim at script now"');
+
+    const corruptedFrag = `${fragment.slice(0, -1)}${fragment.endsWith('A') ? 'B' : 'A'}`;
+    const corruptedDom = load(`${CLAIM_BASE}${corruptedFrag}`, withClipboard(ANDROID));
+    assert.equal(corruptedDom.get('packet-amount').textContent, 'Invalid or corrupted link');
 
     const failDom = load(link, withClipboard(MAC, async () => {
       throw new Error('denied');
