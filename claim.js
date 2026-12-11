@@ -134,8 +134,8 @@ function decodeClaimFragment() {
     if (previewDecimals > MAX_PREVIEW_DECIMALS) return null;
     const symbolLen = bytes[offset++];
     if (symbolLen === 0 || symbolLen > 12 || offset + symbolLen > bytes.length) return null;
-    previewSymbol = decodeUtf8Strict(bytes.subarray(offset, offset + symbolLen));
-    if (previewSymbol === null) return null;
+    previewSymbol = sanitizeClaimMemo(decodeUtf8Strict(bytes.subarray(offset, offset + symbolLen)));
+    if (!previewSymbol) return null;
     offset += symbolLen;
   }
 
@@ -199,7 +199,7 @@ if (parsed) {
   const memoEl = document.getElementById('packet-memo');
 
   badge.textContent =
-    parsed.network === 'mainnet' ? 'Bread Red Packet' : 'Bread Red Packet (' + parsed.network + ')';
+    parsed.network === 'mainnet' ? 'Unverified Red Packet' : 'Unverified Red Packet (' + parsed.network + ')';
 
   if (parsed.previewSymbol !== undefined && parsed.previewDecimals !== undefined) {
     amountEl.textContent = formatAmount(parsed.totalAmount, parsed.previewDecimals) + ' ' + parsed.previewSymbol;
@@ -209,7 +209,7 @@ if (parsed) {
 
   const slotLabel =
     parsed.mode === 'group' && parsed.slotCount > 1
-      ? parsed.slotCount + ' slots available'
+      ? parsed.slotCount + ' gift slots'
       : 'Single-recipient private link';
   metaEl.textContent = parsed.hasFeeDust ? slotLabel + ' • Includes claim fee dust' : slotLabel;
 
