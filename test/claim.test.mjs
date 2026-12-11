@@ -210,8 +210,7 @@ describe('the /claim fallback page', () => {
       androidDom.get('open').href,
       `intent://claim${fragment}#Intent;scheme=com.miden.wallet;package=com.miden.wallet;S.browser_fallback_url=${encodeURIComponent(PLAY_STORE)};end`
     );
-    androidDom.get('copy').onclick();
-    await Promise.resolve();
+    await androidDom.get('copy').onclick();
     assert.deepEqual(copied, [link]);
     assert.equal(androidDom.get('copy-status').textContent, 'Claim link copied.');
 
@@ -234,6 +233,7 @@ describe('the /claim fallback page', () => {
     await failDom.get('copy').onclick();
     assert.equal(failDom.get('copy-manual').hidden, false);
     assert.equal(failDom.get('claim-link').value, link);
+    assert.equal(failDom.get('claim-link').selected, true);
     assert.match(failDom.get('copy-status').textContent, /Copy the selected link/);
   });
 

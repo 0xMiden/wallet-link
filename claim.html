@@ -14,7 +14,7 @@
       --card: #ffffff;
       --text: #1f1a17;
       --muted: #6b625c;
-      --accent: #e77537;
+      --accent: #a63d1d;
       --accent-text: #ffffff;
       --border: #eadfd6;
       --packet-start: #c92a2a;
@@ -106,7 +106,29 @@
     .primary { background: var(--accent); color: var(--accent-text); }
     .secondary { border: 1px solid var(--border); background: transparent; color: var(--text); }
     .stores { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 12px; }
-    .hint { margin: 16px 0 0; font-size: 13px; color: var(--muted); }
+    .hint { margin: 16px 0 0; font-size: 14px; color: var(--muted); }
+    .copy-manual {
+      display: grid;
+      gap: 8px;
+      color: var(--text);
+      text-align: left;
+    }
+    .copy-manual textarea {
+      width: 100%;
+      min-height: 72px;
+      padding: 10px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--bg);
+      color: var(--text);
+      font: inherit;
+      resize: vertical;
+    }
+    .copy-status {
+      margin: 0;
+      text-align: left;
+    }
+    .copy-status:empty { margin: -12px 0 0; }
     [hidden] { display: none !important; }
   </style>
 </head>
@@ -119,7 +141,7 @@
       <div class="memo" id="packet-memo" hidden></div>
     </div>
     <h1>Open in Bread to claim</h1>
-    <p>Claim secrets stay in this link's private fragment and are decoded only on your device.</p>
+    <p>Already have Bread? Copy the link, then open Red Packets in Bread and choose Claim Link.</p>
     <div class="actions">
       <a id="get" class="button primary" hidden>Get Bread</a>
       <a id="open" class="button secondary" hidden>Already have Bread? Open it</a>
@@ -129,8 +151,13 @@
         <li><a class="button secondary" href="https://chromewebstore.google.com/detail/bread-wallet-by-miden/coajhopfooegmaifelglfboehacldcbo">Bread for Chrome</a></li>
       </ul>
       <button id="copy" type="button" class="button secondary" hidden>Copy Claim Link</button>
+      <div id="copy-manual" class="copy-manual" hidden>
+        <label for="claim-link">Claim link</label>
+        <textarea id="claim-link" readonly spellcheck="false" autocomplete="off"></textarea>
+      </div>
+      <p id="copy-status" class="copy-status" role="status"></p>
     </div>
-    <p class="hint">After installing Bread, tap this link again or choose Paste / Claim Link inside Bread.</p>
+    <p class="hint">After installing Bread, return to the original message and tap the link again.</p>
   </main>
   <script src="claim.js"></script>
 </body>

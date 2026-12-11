@@ -237,17 +237,29 @@ if (os !== 'desktop') {
   }
 }
 
-const copyBtn = document.getElementById('copy');
-if (copyBtn && parsed && navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
-  const canonicalUrl = (window.location.origin || '') + (window.location.pathname || '') + parsed.fragment;
+if (parsed) {
+  const copy = document.getElementById('copy');
+  const manual = document.getElementById('copy-manual');
+  const link = document.getElementById('claim-link');
+  const status = document.getElementById('copy-status');
+  const canonicalUrl = window.location.origin + '/claim' + parsed.fragment;
   show('copy');
-  copyBtn.onclick = () => {
-    navigator.clipboard.writeText(canonicalUrl).then(
-      () => {
-        copyBtn.textContent = 'Claim Link Copied';
-      },
-      () => {}
-    );
+
+  copy.onclick = async () => {
+    if (navigator.clipboard?.writeText) {
+      try {
+        await navigator.clipboard.writeText(canonicalUrl);
+        status.textContent = 'Claim link copied.';
+        return;
+      } catch {
+        // A browser can expose the clipboard API while denying access to it.
+      }
+    }
+
+    manual.hidden = false;
+    link.value = canonicalUrl;
+    link.select();
+    status.textContent = 'Copy the selected link, then paste it in Bread.';
   };
 }
 
