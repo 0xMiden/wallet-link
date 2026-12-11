@@ -175,7 +175,7 @@ describe('the /claim fallback page', () => {
       })}`,
       MAC
     );
-    assert.equal(individualDom.get('packet-badge').textContent, 'Bread Red Packet');
+    assert.equal(individualDom.get('packet-badge').textContent, 'Unverified Red Packet');
     assert.equal(individualDom.get('packet-amount').textContent, '1.5 MIDEN');
     assert.equal(individualDom.get('packet-meta').textContent, 'Single-recipient private link');
     assert.equal(individualDom.get('packet-memo').textContent, '"🧧 Happy Year"');
@@ -194,7 +194,7 @@ describe('the /claim fallback page', () => {
       })}`,
       MAC
     );
-    assert.equal(variableDom.get('packet-badge').textContent, 'Bread Red Packet (devnet)');
+    assert.equal(variableDom.get('packet-badge').textContent, 'Unverified Red Packet (devnet)');
     assert.equal(variableDom.get('packet-amount').textContent, 'Shared Gift Packet');
     assert.equal(variableDom.get('packet-meta').textContent, '3 gift slots');
     assert.equal(variableDom.get('packet-memo').hidden, true);
