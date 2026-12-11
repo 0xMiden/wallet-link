@@ -16,7 +16,7 @@ const CERTIFICATES = [
   '8B:C9:95:6B:54:07:27:1C:3B:97:A2:38:29:5D:A4:72:9E:1A:85:BB:39:1F:D7:D2:8C:74:5E:74:D2:12:B8:2D'
 ];
 
-it('serves an Apple association file that opens /open and /request in Bread', () => {
+it('serves an Apple association file that opens /open, /request and /claim in Bread', () => {
   assert.deepEqual(json('.well-known/apple-app-site-association'), {
     applinks: {
       details: [
@@ -24,7 +24,8 @@ it('serves an Apple association file that opens /open and /request in Bread', ()
           appIDs: [APP_ID],
           components: [
             { '/': '/open', comment: "Opens the page named by #url= in Bread's dApp browser" },
-            { '/': '/request', comment: 'Answers a Bread Connect request from a native app' }
+            { '/': '/request', comment: 'Answers a Bread Connect request from a native app' },
+            { '/': '/claim', comment: 'Opens a Bread claimable Red Packet link' }
           ]
         }
       ]
