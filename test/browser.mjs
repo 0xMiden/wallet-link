@@ -89,7 +89,11 @@ export function loadPage(html, link, { userAgent, maxTouchPoints, clipboard }, w
   for (const [, name, attributes] of html.matchAll(/<([a-z0-9]+)\b([^>]*)>/g)) {
     const attribute = key => new RegExp(`\\s${key}="([^"]*)"`).exec(attributes)?.[1];
     const id = attribute('id');
-    if (id) dom.set(id, { hidden: /\shidden(\s|=|$)/.test(attributes), href: attribute('href'), textContent: '' });
+    if (id) {
+      const element = { hidden: /\shidden(\s|=|$)/.test(attributes), href: attribute('href'), textContent: '' };
+      if (name === 'textarea') element.select = () => { element.selected = true; };
+      dom.set(id, element);
+    }
     if (name === 'script' && attribute('src') && runsOwnScripts) vm.runInContext(read(attribute('src')), context);
   }
   assert.equal(window.location.reloads, 0, 'the page reloads while it loads');
