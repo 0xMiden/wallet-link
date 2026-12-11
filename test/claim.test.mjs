@@ -129,9 +129,9 @@ describe('the /claim fallback page', () => {
       const dom = load(link, withClipboard(agent));
       assert.deepEqual(offers(dom), ['get', 'copy']);
       assert.equal(dom.get('open').hidden, true);
-      assert.equal(dom.get('packet-badge').textContent, 'Bread Red Packet (testnet)');
+      assert.equal(dom.get('packet-badge').textContent, 'Unverified Red Packet (testnet)');
       assert.equal(dom.get('packet-amount').textContent, '5 USDCx');
-      assert.equal(dom.get('packet-meta').textContent, '5 slots available • Includes claim fee dust');
+      assert.equal(dom.get('packet-meta').textContent, '5 gift slots • Includes claim fee dust');
       assert.equal(dom.get('packet-memo').hidden, false);
       assert.equal(dom.get('packet-memo').textContent, '"Lunar Gift"');
       assert.equal(dom.get('get').href, APP_STORE);
@@ -196,7 +196,7 @@ describe('the /claim fallback page', () => {
     );
     assert.equal(variableDom.get('packet-badge').textContent, 'Bread Red Packet (devnet)');
     assert.equal(variableDom.get('packet-amount').textContent, 'Shared Gift Packet');
-    assert.equal(variableDom.get('packet-meta').textContent, '3 slots available');
+    assert.equal(variableDom.get('packet-meta').textContent, '3 gift slots');
     assert.equal(variableDom.get('packet-memo').hidden, true);
   });
 
@@ -239,6 +239,7 @@ describe('the /claim fallback page', () => {
     ['short invalid payload', `${CLAIM_BASE}#v=1&p=AQID`],
     ['oversized base64url payload', `${CLAIM_BASE}#v=1&p=${'A'.repeat(685)}`],
     ['decimals > 18', `${CLAIM_BASE}${buildTestFragment({ decimals: 19 })}`],
+    ['invalid display symbol', `${CLAIM_BASE}${buildTestFragment({ symbol: '    ' })}`],
     ['invalid UTF-8 memo', `${CLAIM_BASE}${buildTestFragment({ memoBytes: Uint8Array.of(0xff, 0xfe) })}`]
   ]) {
     it(`rejects ${name} gracefully without showing open or copy`, () => {
