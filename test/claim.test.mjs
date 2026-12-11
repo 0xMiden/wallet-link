@@ -121,9 +121,9 @@ describe('the /claim fallback page', () => {
   const link = `${CLAIM_BASE}${fragment}`;
 
   for (const agent of [IPHONE, IPAD_DESKTOP_SITE]) {
-    it(`offers only the App Store (and copy when clipboard exists) on ${agent.name}`, () => {
+    it(`offers the App Store and claim link copy on ${agent.name}`, () => {
       const domNoClip = load(link, agent);
-      assert.deepEqual(offers(domNoClip), ['get']);
+      assert.deepEqual(offers(domNoClip), ['get', 'copy']);
       assert.equal(domNoClip.get('open').hidden, true);
 
       const dom = load(link, withClipboard(agent));
@@ -213,7 +213,7 @@ describe('the /claim fallback page', () => {
     androidDom.get('copy').onclick();
     await Promise.resolve();
     assert.deepEqual(copied, [link]);
-    assert.equal(androidDom.get('copy').textContent, 'Claim Link Copied');
+    assert.equal(androidDom.get('copy-status').textContent, 'Claim link copied.');
 
     const queryInjected = load(`${CLAIM_BASE}?leak=1${fragment}`, withClipboard(ANDROID));
     assert.equal(queryInjected.get('packet-amount').textContent, 'Invalid or corrupted link');
@@ -230,9 +230,11 @@ describe('the /claim fallback page', () => {
     const failDom = load(link, withClipboard(MAC, async () => {
       throw new Error('denied');
     }));
-    failDom.get('copy').onclick();
-    await Promise.resolve();
-    assert.equal(failDom.get('copy').textContent, '');
+    assert.equal(failDom.get('copy-manual').hidden, true);
+    await failDom.get('copy').onclick();
+    assert.equal(failDom.get('copy-manual').hidden, false);
+    assert.equal(failDom.get('claim-link').value, link);
+    assert.match(failDom.get('copy-status').textContent, /Copy the selected link/);
   });
 
   for (const [name, badLink] of [
@@ -266,6 +268,14 @@ describe('the /claim fallback page', () => {
       assert.deepEqual(offers(desktopDom), ['stores']);
     });
   }
+
+  it('offers manual copy when the browser has no clipboard API', async () => {
+    const dom = load(link, IPHONE);
+    assert.equal(dom.get('copy-manual').hidden, true);
+    await dom.get('copy').onclick();
+    assert.equal(dom.get('copy-manual').hidden, false);
+    assert.equal(dom.get('claim-link').value, link);
+  });
 
   it('links the store listings of Bread', () => {
     assert.equal(APP_STORE, 'https://apps.apple.com/app/id6789341854');
